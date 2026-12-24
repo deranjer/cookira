@@ -62,6 +62,7 @@ fun SharedRecipeScreen(origin: String, token: String, onBack: () -> Unit) {
     val vm = appViewModel(key = "shared-$origin-$token") { SharedRecipeViewModel(it, origin, token) }
     val state by vm.recipe.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val amounts = rememberAmountSettings()
 
     Scaffold(
         topBar = {
@@ -70,7 +71,7 @@ fun SharedRecipeScreen(origin: String, token: String, onBack: () -> Unit) {
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     (state as? Load.Ready)?.data?.let { r ->
-                        IconButton(onClick = { context.shareText(r.title, r.toPlainText()) }) { Icon(Icons.Default.Share, "Share as text") }
+                        IconButton(onClick = { context.shareText(r.title, AmountAdapter.recipe(r, amounts.factor, amounts.us).toPlainText(amounts.factor)) }) { Icon(Icons.Default.Share, "Share as text") }
                     }
                 },
             )
@@ -82,6 +83,7 @@ fun SharedRecipeScreen(origin: String, token: String, onBack: () -> Unit) {
             is Load.Ready -> RecipeContent(
                 recipe = s.data,
                 imageUrl = if (s.data.hasImage) container.repository.sharedImageUrl(origin, token) else null,
+                amounts = amounts,
                 modifier = Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             )
         }

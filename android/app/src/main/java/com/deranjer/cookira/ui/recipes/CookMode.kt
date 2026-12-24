@@ -92,6 +92,8 @@ private val PHASE = Regex("^(\\p{Lu}\\p{L}{1,11}):\\s+(.+)$", RegexOption.DOT_MA
 fun CookModeScreen(
     recipe: Recipe,
     checked: Set<String>,
+    /** The ingredients were halved, doubled…; the step text was not. */
+    scaled: Boolean,
     onToggle: (String) -> Unit,
     onExit: () -> Unit,
 ) {
@@ -202,6 +204,7 @@ fun CookModeScreen(
                     recipe = recipe,
                     ingredients = used[p],
                     checked = checked,
+                    scaled = scaled,
                     onToggle = onToggle,
                     onStartTimer = startTimer,
                 )
@@ -236,6 +239,7 @@ private fun StepPage(
     recipe: Recipe,
     ingredients: List<IngredientRef>,
     checked: Set<String>,
+    scaled: Boolean,
     onToggle: (String) -> Unit,
     onStartTimer: (label: String, seconds: Int) -> Unit,
 ) {
@@ -276,6 +280,13 @@ private fun StepPage(
         if (ingredients.isNotEmpty()) {
             HorizontalDivider()
             Text("You'll need", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (scaled) {
+                Text(
+                    "Use these amounts. Any in the step above are for the original recipe.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             ingredients.forEach { ref ->
                 IngredientRow(ref.text, ref.key in checked) { onToggle(ref.key) }
             }

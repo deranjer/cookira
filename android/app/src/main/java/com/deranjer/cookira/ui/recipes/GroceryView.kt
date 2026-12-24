@@ -31,11 +31,19 @@ import com.deranjer.cookira.ui.common.copyToClipboard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GroceryView(ingredients: List<IngredientGroup>) {
+fun GroceryView(ingredients: List<IngredientGroup>, factor: Double, us: Boolean) {
     var opened by remember(ingredients) { mutableStateOf(false) }
     OutlinedButton(onClick = { opened = true }) { Text("Grocery view") }
     if (opened) {
-        val items = remember(ingredients) { GroceryList.build(ingredients) }
+        // Totaled first, then scaled: scaling can change units, which would keep equal ingredients apart.
+        val items = remember(ingredients, factor, us) {
+            GroceryList.build(ingredients).map { item ->
+                item.copy(
+                    text = AmountAdapter.line(item.text, factor, us),
+                    sources = item.sources.map { AmountAdapter.line(it, factor, us) },
+                )
+            }
+        }
         var selected by remember(items) { mutableStateOf(items.indices.filter { !items[it].optional }.toSet()) }
         var status by remember { mutableStateOf("") }
         val context = LocalContext.current
