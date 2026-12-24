@@ -16,6 +16,11 @@ site; built on the same stack as Loopira.
   units are totaled across groups, with source amounts retained. Preparation stays
   in the recipe; different sizes, ranges and entries with notes stay separate.
   Optional ingredients start unchecked. Legacy text remains readable and editable.
+- **Scaling and US measures.** On web and Android, a recipe can be halved, doubled
+  or tripled while viewing it, and grams or millilitres shown as cups and spoons
+  (pounds and ounces when an ingredient has no known cup weight). Nothing is saved:
+  the recipe, its directions and its notes stay as written. Amounts that can't be
+  rewritten safely are marked, for example `2 × 14 oz can tomatoes`.
 - **Agent-friendly.** `/mcp` exposes tools to search, create, patch, and share
   recipes. Agents create **drafts**; a person publishes. Every change (web or
   agent, with the connected app's name) is recorded and can be restored.
@@ -127,7 +132,7 @@ and catalog management are available in the web editor.
 names and aliases share a unique namespace. MCP exposes `list_ingredients` and
 `save_ingredient`; recipe create/update tools accept the same structured groups.
 Catalog name/category edits appear in current recipe views; history retains the
-original snapshot. Volume-to-mass conversion is not inferred. Alternatives and
+original snapshot. Stored amounts are never converted between volume and mass. Alternatives and
 package notation can be retained in notes or original text without unsafe merging.
 
 ```sh

@@ -1,5 +1,5 @@
-import { Badge, Box, Button, Divider, Grid, Group, Paper, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core'
-import { useDisclosure } from '@mantine/hooks'
+import { Badge, Box, Button, Divider, Grid, Group, Paper, SegmentedControl, SimpleGrid, Stack, Switch, Text, Title, UnstyledButton } from '@mantine/core'
+import { useDisclosure, useLocalStorage } from '@mantine/hooks'
 import { IconCheck, IconChefHat, IconClock, IconFlame, IconSoup, IconToolsKitchen2 } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
@@ -8,6 +8,7 @@ import { DurationButtons, TimerDock, useCookTimers } from './CookTimers'
 import { FramedImage, HEADER_ASPECT, framingOf } from './FramedImage'
 import { IngredientCheck, IngredientChecklist } from './IngredientChecklist'
 import { GroceryView } from './GroceryView'
+import { SCALES, adaptRecipe, formatServings } from '../lib/amounts'
 import type { Recipe } from '../lib/api/types'
 import { matchIngredients, splitPhase } from '../lib/cook'
 import { formatMinutes } from '../theme'
@@ -33,7 +34,10 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
  * narrow ones stack them. Ingredients and steps can be ticked off, each step shows the ingredients
  * it uses, times in the text become timers, and "Start cooking" opens a one-step-at-a-time view.
  */
-export function RecipeView({ recipe, imageUrl }: { recipe: Recipe; imageUrl?: string }) {
+export function RecipeView({ recipe: original, imageUrl }: { recipe: Recipe; imageUrl?: string }) {
+  const [factor, setFactor] = useState(1)
+  const [us, setUs] = useLocalStorage({ key: 'cookira-us-measures', defaultValue: false, getInitialValueInEffect: false })
+  const recipe = useMemo(() => adaptRecipe(original, { factor, us }), [original, factor, us])
   const total = recipe.prepMinutes + recipe.cookMinutes
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const [doneSteps, setDoneSteps] = useState<Set<number>>(new Set())
@@ -104,7 +108,7 @@ export function RecipeView({ recipe, imageUrl }: { recipe: Recipe; imageUrl?: st
 
       <Paper withBorder p="md">
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
-          <Stat icon={<IconToolsKitchen2 size={20} />} label="Servings" value={recipe.servings ? String(recipe.servings) : ''} />
+          <Stat icon={<IconToolsKitchen2 size={20} />} label="Servings" value={formatServings(recipe.servings, factor)} />
           <Stat icon={<IconClock size={20} />} label="Prep" value={formatMinutes(recipe.prepMinutes)} />
           <Stat icon={<IconSoup size={20} />} label="Cook" value={formatMinutes(recipe.cookMinutes)} />
           <Stat icon={<IconFlame size={20} />} label="Calories" value={recipe.calories ? `${recipe.calories} kcal` : ''} />
@@ -127,8 +131,29 @@ export function RecipeView({ recipe, imageUrl }: { recipe: Recipe; imageUrl?: st
           <Box className="recipe-sticky">
             <Group justify="space-between" mb="sm">
               <Title order={2}>Ingredients</Title>
-              <GroceryView key={`${recipe.id}:${recipe.updatedAt}`} ingredients={recipe.ingredients} />
+              <GroceryView key={`${recipe.id}:${recipe.updatedAt}`} ingredients={original.ingredients} factor={factor} us={us} />
             </Group>
+            <Group gap="md" mb="sm" className="no-print">
+              <SegmentedControl
+                aria-label="Recipe size"
+                color="orange"
+                value={String(factor)}
+                onChange={(v) => setFactor(Number(v))}
+                data={SCALES.map((s) => ({ value: String(s.factor), label: s.label }))}
+              />
+              <Switch label="Grams to cups" color="orange" checked={us} onChange={(e) => setUs(e.currentTarget.checked)} />
+            </Group>
+            {factor !== 1 && (
+              <Text size="sm" c="dimmed" mb="sm">
+                Ingredients are for {SCALES.find((s) => s.factor === factor)?.label} the recipe. Amounts in the directions and notes are not
+                changed, and cooking times may differ.
+              </Text>
+            )}
+            {us && (
+              <Text size="sm" c="dimmed" mb="sm">
+                Cups and spoons are approximate. Ingredients without a known cup weight show pounds and ounces.
+              </Text>
+            )}
             <IngredientChecklist recipe={recipe} checked={checked} onToggle={toggle} />
           </Box>
         </Grid.Col>
@@ -235,7 +260,7 @@ export function RecipeView({ recipe, imageUrl }: { recipe: Recipe; imageUrl?: st
         </>
       )}
 
-      <CookMode recipe={recipe} opened={cooking} onClose={cook.close} checked={checked} onToggle={toggle} timers={timers} />
+      <CookMode recipe={recipe} opened={cooking} onClose={cook.close} checked={checked} onToggle={toggle} timers={timers} scaled={factor !== 1} />
       <TimerDock api={timers} />
     </Stack>
   )

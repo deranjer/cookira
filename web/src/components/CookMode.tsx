@@ -18,6 +18,7 @@ export function CookMode({
   checked,
   onToggle,
   timers,
+  scaled,
 }: {
   recipe: Recipe
   opened: boolean
@@ -25,6 +26,8 @@ export function CookMode({
   checked: Set<string>
   onToggle: (key: string) => void
   timers: CookTimersApi
+  /** The ingredients were halved, doubled…; the step text was not. */
+  scaled: boolean
 }) {
   const steps = recipe.steps
   const used = useMemo(() => matchIngredients(recipe), [recipe])
@@ -99,6 +102,11 @@ export function CookMode({
                 <Text c="dimmed" fw={600}>
                   You'll need
                 </Text>
+                {scaled && (
+                  <Text c="dimmed" size="sm">
+                    Use these amounts. Any in the step above are for the original recipe.
+                  </Text>
+                )}
                 <Stack gap={12}>
                   {used[page].map((ref) => (
                     <IngredientCheck key={ref.key} text={ref.text} checked={checked.has(ref.key)} onChange={() => onToggle(ref.key)} size="lg" />

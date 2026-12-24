@@ -1,20 +1,26 @@
 import { Alert, Button, Checkbox, Group, Modal, Stack, Text, Textarea } from '@mantine/core'
 import { useState } from 'react'
+import { adaptLine, type AmountOptions } from '../lib/amounts'
 import type { IngredientGroup } from '../lib/api/types'
 import { groceryList, groceryText } from '../lib/grocery'
 
-export function GroceryView({ ingredients }: { ingredients: IngredientGroup[] }) {
+export function GroceryView({ ingredients, factor, us }: { ingredients: IngredientGroup[] } & AmountOptions) {
   const [opened, setOpened] = useState(false)
   return <>
     <Button variant="light" onClick={() => setOpened(true)} className="no-print">Grocery view</Button>
     <Modal opened={opened} onClose={() => setOpened(false)} title="Grocery list" size="lg">
-      {opened && <GroceryContents ingredients={ingredients} />}
+      {opened && <GroceryContents ingredients={ingredients} factor={factor} us={us} />}
     </Modal>
   </>
 }
 
-function GroceryContents({ ingredients }: { ingredients: IngredientGroup[] }) {
-  const [items] = useState(() => groceryList(ingredients))
+function GroceryContents({ ingredients, factor, us }: { ingredients: IngredientGroup[] } & AmountOptions) {
+  // Totaled first, then scaled: scaling can change units, which would keep equal ingredients apart.
+  const [items] = useState(() => groceryList(ingredients).map((item) => ({
+    ...item,
+    text: adaptLine(item.text, { factor, us }),
+    sources: item.sources.map((source) => adaptLine(source, { factor, us })),
+  })))
   const [selected, setSelected] = useState(() => new Set(items.flatMap((item, i) => item.optional ? [] : [i])))
   const [status, setStatus] = useState('')
   const [fallback, setFallback] = useState<string | null>(null)

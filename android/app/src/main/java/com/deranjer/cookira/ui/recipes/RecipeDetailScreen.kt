@@ -238,9 +238,11 @@ fun RecipeDetailScreen(ref: String, onBack: () -> Unit, onEdit: (String) -> Unit
     val version by container.recipesVersion.collectAsStateWithLifecycle()
     LaunchedEffect(version) { if (state is Load.Ready) vm.load() }
 
-    val cookRecipe = (state as? Load.Ready)?.data
+    val amounts = rememberAmountSettings()
+    val loaded = (state as? Load.Ready)?.data
+    val cookRecipe = remember(loaded, amounts.factor, amounts.us) { loaded?.let { AmountAdapter.recipe(it, amounts.factor, amounts.us) } }
     if (cooking && cookRecipe != null) {
-        CookModeScreen(cookRecipe, checked, onToggle = vm::toggleChecked, onExit = { cooking = false })
+        CookModeScreen(cookRecipe, checked, scaled = amounts.factor != 1.0, onToggle = vm::toggleChecked, onExit = { cooking = false })
     } else Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -272,7 +274,7 @@ fun RecipeDetailScreen(ref: String, onBack: () -> Unit, onEdit: (String) -> Unit
                             DropdownMenuItem(
                                 text = { Text("Share as text") },
                                 leadingIcon = { Icon(Icons.Default.Share, null) },
-                                onClick = { menu = false; context.shareText(recipe.title, recipe.toPlainText()) },
+                                onClick = { menu = false; context.shareText(recipe.title, (cookRecipe ?: recipe).toPlainText(amounts.factor)) },
                             )
                             DropdownMenuItem(
                                 enabled = !offline,
@@ -300,6 +302,7 @@ fun RecipeDetailScreen(ref: String, onBack: () -> Unit, onEdit: (String) -> Unit
                 RecipeContent(
                     recipe = s.data,
                     imageUrl = if (s.data.hasImage) container.repository.imageUrl(s.data.id, s.data.updatedAt) else null,
+                    amounts = amounts,
                     checked = checked,
                     onToggle = vm::toggleChecked,
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 72.dp),

@@ -69,6 +69,7 @@ private val Context.prefsDataStore by preferencesDataStore(name = "cookira_prefs
 class PrefsStore(private val context: Context) {
     private val keyTheme = stringPreferencesKey("theme")
     private val keyKeepAwake = stringPreferencesKey("keep_awake")
+    private val keyUsMeasures = stringPreferencesKey("us_measures")
 
     val themeMode: Flow<ThemeMode> = context.prefsDataStore.data.map { p ->
         p[keyTheme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System
@@ -77,11 +78,18 @@ class PrefsStore(private val context: Context) {
     /** Keep the screen on while a recipe is open (handy with floury hands). */
     val keepAwake: Flow<Boolean> = context.prefsDataStore.data.map { it[keyKeepAwake] != "false" }
 
+    /** Show grams and millilitres in recipes as cups and spoons. */
+    val usMeasures: Flow<Boolean> = context.prefsDataStore.data.map { it[keyUsMeasures] == "true" }
+
     suspend fun setTheme(mode: ThemeMode) {
         context.prefsDataStore.edit { it[keyTheme] = mode.name }
     }
 
     suspend fun setKeepAwake(on: Boolean) {
         context.prefsDataStore.edit { it[keyKeepAwake] = on.toString() }
+    }
+
+    suspend fun setUsMeasures(on: Boolean) {
+        context.prefsDataStore.edit { it[keyUsMeasures] = on.toString() }
     }
 }

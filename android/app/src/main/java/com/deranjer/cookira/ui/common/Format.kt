@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import com.deranjer.cookira.data.Recipe
+import com.deranjer.cookira.ui.recipes.AmountAdapter
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -56,12 +57,13 @@ fun formatDateTime(iso: String?): String {
 }
 
 /** Plain-text rendering of a recipe, for the system share sheet (the phone's "print"). */
-fun Recipe.toPlainText(): String = buildString {
+/** [factor] is how far the ingredients were already scaled, so servings match. */
+fun Recipe.toPlainText(factor: Double = 1.0): String = buildString {
     appendLine(title)
     if (tagline.isNotBlank()) appendLine(tagline)
     val meta = listOfNotNull(
         author.takeIf { it.isNotBlank() }?.let { "By $it" },
-        servings.takeIf { it > 0 }?.let { "Serves $it" },
+        servings.takeIf { it > 0 }?.let { "Serves ${AmountAdapter.servings(it, factor)}" },
         formatMinutes(prepMinutes).takeIf { it.isNotEmpty() }?.let { "Prep $it" },
         formatMinutes(cookMinutes).takeIf { it.isNotEmpty() }?.let { "Cook $it" },
         calories.takeIf { it > 0 }?.let { "$it kcal" },
